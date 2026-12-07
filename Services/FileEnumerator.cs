@@ -10,8 +10,8 @@ namespace FileSorter.Services;
 
 public interface IFileEnumerator
 {
-    IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive, FilterOptions? filters = null, CancellationToken ct = default);
-    Task<int> CountAsync(string source, bool recursive, FilterOptions? filters = null, CancellationToken ct = default);
+    IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive, FilterOptions? filters = null, IProtectedPathsService? protectedPaths = null, CancellationToken ct = default);
+    Task<int> CountAsync(string source, bool recursive, FilterOptions? filters = null, IProtectedPathsService? protectedPaths = null, CancellationToken ct = default);
 }
 
 public class FileEnumerator : IFileEnumerator
@@ -21,7 +21,7 @@ public class FileEnumerator : IFileEnumerator
         "desktop.ini", "thumbs.db", "pagefile.sys", "hiberfil.sys", "swapfile.sys"
     };
 
-    public async IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive, FilterOptions? filters = null,
+    public async IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive, FilterOptions? filters = null, IProtectedPathsService? protectedPaths = null,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
     {
         var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
@@ -35,6 +35,7 @@ public class FileEnumerator : IFileEnumerator
                 .Where(f => filters.MatchesExtension(f.Extension))
                 .Where(f => filters.MatchesSize(f.Length))
                 .Where(f => filters.MatchesAge(f.LastWriteTime))
+                .Where(f => protectedPaths == null || !protectedPaths.IsProtected(f))
                 .ToList(), ct);
 
         foreach (var file in files)
@@ -44,7 +45,7 @@ public class FileEnumerator : IFileEnumerator
         }
     }
 
-    public async Task<int> CountAsync(string source, bool recursive, FilterOptions? filters = null, CancellationToken ct = default)
+    public async Task<int> CountAsync(string source, bool recursive, FilterOptions? filters = null, IProtectedPathsService? protectedPaths = null, CancellationToken ct = default)
     {
         var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
         filters ??= new FilterOptions();
@@ -54,7 +55,8 @@ public class FileEnumerator : IFileEnumerator
                 .Count(f => !IsSystemFile(f) &&
                            filters.MatchesExtension(f.Extension) &&
                            filters.MatchesSize(f.Length) &&
-                           filters.MatchesAge(f.LastWriteTime)), ct);
+                           filters.MatchesAge(f.LastWriteTime) &&
+                           (protectedPaths == null || !protectedPaths.IsProtected(f))), ct);
     }
 
     private static bool IsSystemFile(FileInfo info)

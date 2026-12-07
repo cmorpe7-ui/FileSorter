@@ -25,6 +25,9 @@ public class AppSettings
     public bool SortInPlace { get; set; } = false;
     public int MaxUndoHistory { get; set; } = 50;
     public WindowState WindowState { get; set; } = new();
+    public WipeMethod WipeMethod { get; set; } = WipeMethod.None;
+    public RecycleBinMode RecycleBinMode { get; set; } = RecycleBinMode.PermanentDelete;
+    public bool UseProtectedPaths { get; set; } = true;
 }
 
 public interface ISettingsService

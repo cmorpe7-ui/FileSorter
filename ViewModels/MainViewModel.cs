@@ -22,6 +22,8 @@ public class MainViewModel : INotifyPropertyChanged
     private readonly ISettingsService _settingsService;
     private readonly IFileLogger _fileLogger;
     private readonly ProfileService _profileService;
+    private readonly ProtectedPathsService _protectedPathsService;
+    private readonly CleanerService _cleanerService;
     private readonly string _appDataFolder;
 
     private CancellationTokenSource? _cts;
@@ -43,6 +45,9 @@ public class MainViewModel : INotifyPropertyChanged
     private ConflictPolicy _conflictPolicy = ConflictPolicy.Rename;
     private FilterOptions _filters = new();
     private bool _sortInPlace = false;
+    private WipeMethod _wipeMethod = WipeMethod.None;
+    private RecycleBinMode _recycleBinMode = RecycleBinMode.PermanentDelete;
+    private bool _useProtectedPaths = true;
 
     public ObservableCollection<SortPreviewItem> PreviewItems { get; } = new();
 
@@ -54,6 +59,8 @@ public class MainViewModel : INotifyPropertyChanged
 
         _fileLogger = new FileLogger();
         _profileService = new ProfileService(_appDataFolder);
+        _protectedPathsService = new ProtectedPathsService(_appDataFolder);
+        _cleanerService = new CleanerService(_protectedPathsService, _fileLogger);
         _sortEngine = new SortEngine(fileLogger: _fileLogger);
         _ruleEngine = new RuleEngine();
         _undoService = new UndoService(Path.Combine(_appDataFolder, "undo_history.json"));
@@ -72,6 +79,8 @@ public class MainViewModel : INotifyPropertyChanged
         ClearPreviewCommand = new RelayCommand(_ => PreviewItems.Clear(), _ => PreviewItems.Count > 0);
         OpenRulesEditorCommand = new RelayCommand(_ => OpenRulesEditor(), _ => !IsSorting);
         OpenProfilesCommand = new RelayCommand(_ => OpenProfilesWindow(), _ => !IsSorting);
+        ManageProtectedPathsCommand = new RelayCommand(_ => ManageProtectedPaths(), _ => !IsSorting);
+        OpenCleanerCommand = new RelayCommand(_ => OpenCleanerWindow(), _ => !IsSorting);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -91,6 +100,8 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand ClearPreviewCommand { get; }
     public ICommand OpenRulesEditorCommand { get; }
     public ICommand OpenProfilesCommand { get; }
+    public ICommand ManageProtectedPathsCommand { get; }
+    public ICommand OpenCleanerCommand { get; }
 
     // Bindable properties
     public string SourceFolder
@@ -223,6 +234,28 @@ public class MainViewModel : INotifyPropertyChanged
         set { _sortInPlace = value; OnPropertyChanged(nameof(SortInPlace)); OnPropertyChanged(nameof(CanSort)); }
     }
 
+    public WipeMethod WipeMethod
+    {
+        get => _wipeMethod;
+        set { _wipeMethod = value; OnPropertyChanged(nameof(WipeMethod)); }
+    }
+
+    public RecycleBinMode RecycleBinMode
+    {
+        get => _recycleBinMode;
+        set { _recycleBinMode = value; OnPropertyChanged(nameof(RecycleBinMode)); }
+    }
+
+    public bool UseProtectedPaths
+    {
+        get => _useProtectedPaths;
+        set { _useProtectedPaths = value; OnPropertyChanged(nameof(UseProtectedPaths)); }
+    }
+
+    public IEnumerable<WipeMethod> WipeMethods => Enum.GetValues<WipeMethod>();
+
+    public IEnumerable<RecycleBinMode> RecycleBinModes => Enum.GetValues<RecycleBinMode>();
+
     private void LoadSettings()
     {
         var settings = _settingsService.Load();
@@ -237,6 +270,9 @@ public class MainViewModel : INotifyPropertyChanged
         ConflictPolicy = settings.ConflictPolicy;
         Filters = settings.Filters ?? new FilterOptions();
         SortInPlace = settings.SortInPlace;
+        WipeMethod = settings.WipeMethod;
+        RecycleBinMode = settings.RecycleBinMode;
+        UseProtectedPaths = settings.UseProtectedPaths;
     }
 
     private void SaveSettings()
@@ -253,7 +289,10 @@ public class MainViewModel : INotifyPropertyChanged
             DarkMode = DarkMode,
             ConflictPolicy = ConflictPolicy,
             Filters = Filters,
-            SortInPlace = SortInPlace
+            SortInPlace = SortInPlace,
+            WipeMethod = WipeMethod,
+            RecycleBinMode = RecycleBinMode,
+            UseProtectedPaths = UseProtectedPaths
         };
         _settingsService.Save(settings);
     }
@@ -306,7 +345,8 @@ public class MainViewModel : INotifyPropertyChanged
             _cts = new CancellationTokenSource();
             var progress = new Progress<int>(p => ProgressValue = p);
 
-            var results = await _sortEngine.PreviewAsync(SourceFolder, SortMode, Recursive, _customRules, ConflictPolicy, Filters, SortInPlace, progress, _cts.Token);
+            var results = await _sortEngine.PreviewAsync(SourceFolder, SortMode, Recursive, _customRules, ConflictPolicy, Filters, SortInPlace, 
+                UseProtectedPaths ? _protectedPathsService : null, progress, _cts.Token);
 
             FilesFound = results.Count;
             StatusMessage = $"Found {results.Count} files";
@@ -407,7 +447,9 @@ public class MainViewModel : INotifyPropertyChanged
             var emptyFoldersToClean = new List<string>();
             var (sortResults, history) = await _sortEngine.SortAsync(
                 SourceFolder, DestinationFolder, SortMode, Recursive, DryRun, SkipLocked, CleanEmptyFolders, _customRules,
-                ConflictPolicy, Filters, SortInPlace, emptyFoldersToClean, progress, _cts.Token);
+                ConflictPolicy, Filters, SortInPlace, 
+                UseProtectedPaths ? _protectedPathsService : null,
+                emptyFoldersToClean, progress, _cts.Token);
 
             foreach (var r in sortResults)
             {
@@ -591,5 +633,20 @@ public class MainViewModel : INotifyPropertyChanged
     public void Cancel()
     {
         _cts?.Cancel();
+    }
+
+    private void ManageProtectedPaths()
+    {
+        var window = new ProtectedPathsWindow(_protectedPathsService);
+        window.Owner = System.Windows.Application.Current.MainWindow;
+        window.ShowDialog();
+    }
+
+    private void OpenCleanerWindow()
+    {
+        var cleanerVm = new CleanerViewModel(_cleanerService, _protectedPathsService, _fileLogger);
+        var window = new CleanerWindow(cleanerVm);
+        window.Owner = System.Windows.Application.Current.MainWindow;
+        window.ShowDialog();
     }
 }

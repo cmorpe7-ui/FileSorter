@@ -15,6 +15,10 @@
             <conv:SortModeConverter x:Key="SortModeConverter" />
             <conv:ConflictPolicyConverter x:Key="ConflictPolicyConverter" />
             <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <conv:WipeMethodConverter x:Key="WipeMethodConverter" />
+            <conv:RecycleBinModeConverter x:Key="RecycleBinModeConverter" />
+            <conv:BytesToStringConverter x:Key="BytesToStringConverter" />
+            <conv:IntToVisibilityConverter x:Key="IntToVisibilityConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

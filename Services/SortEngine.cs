@@ -35,12 +35,13 @@ public interface ISortEngine
 {
     Task<List<SortResult>> PreviewAsync(string source, SortMode mode, bool recursive,
         List<SortRule> customRules, ConflictPolicy conflictPolicy, FilterOptions filters,
-        bool sortInPlace, IProgress<int>? progress = null, CancellationToken ct = default);
+        bool sortInPlace, IProtectedPathsService? protectedPaths, IProgress<int>? progress = null, CancellationToken ct = default);
 
     Task<(List<SortResult> Results, SortHistoryEntry? History)> SortAsync(
         string source, string destination, SortMode mode, bool recursive, bool dryRun,
         bool skipLocked, bool cleanEmptyFolders, List<SortRule> customRules,
         ConflictPolicy conflictPolicy, FilterOptions filters, bool sortInPlace,
+        IProtectedPathsService? protectedPaths,
         List<string>? emptyFoldersToClean = null,
         IProgress<int>? progress = null, CancellationToken ct = default);
 }
@@ -66,12 +67,12 @@ public class SortEngine : ISortEngine
 
     public async Task<List<SortResult>> PreviewAsync(string source, SortMode mode, bool recursive,
         List<SortRule> customRules, ConflictPolicy conflictPolicy, FilterOptions filters,
-        bool sortInPlace, IProgress<int>? progress = null, CancellationToken ct = default)
+        bool sortInPlace, IProtectedPathsService? protectedPaths, IProgress<int>? progress = null, CancellationToken ct = default)
     {
         var results = new List<SortResult>();
 
         // Count files first for progress
-        int totalFiles = await _fileEnumerator.CountAsync(source, recursive, filters, ct);
+        int totalFiles = await _fileEnumerator.CountAsync(source, recursive, filters, protectedPaths, ct);
         int processed = 0;
 
         string destinationRoot = sortInPlace ? source : string.Empty;
@@ -79,7 +80,7 @@ public class SortEngine : ISortEngine
         // For duplicate detection, group by size first
         var filesBySize = new Dictionary<long, List<FileInfo>>();
         
-        await foreach (var file in _fileEnumerator.EnumerateAsync(source, recursive, filters, ct))
+        await foreach (var file in _fileEnumerator.EnumerateAsync(source, recursive, filters, protectedPaths, ct))
         {
             ct.ThrowIfCancellationRequested();
             
@@ -168,6 +169,7 @@ public class SortEngine : ISortEngine
         string source, string destination, SortMode mode, bool recursive, bool dryRun,
         bool skipLocked, bool cleanEmptyFolders, List<SortRule> customRules,
         ConflictPolicy conflictPolicy, FilterOptions filters, bool sortInPlace,
+        IProtectedPathsService? protectedPaths,
         List<string>? emptyFoldersToClean = null,
         IProgress<int>? progress = null, CancellationToken ct = default)
     {
@@ -182,7 +184,7 @@ public class SortEngine : ISortEngine
         var createdDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Count files first for progress
-        int totalFiles = await _fileEnumerator.CountAsync(source, recursive, filters, ct);
+        int totalFiles = await _fileEnumerator.CountAsync(source, recursive, filters, protectedPaths, ct);
         int processed = 0;
 
         string destinationRoot = sortInPlace ? source : destination;
@@ -195,7 +197,7 @@ public class SortEngine : ISortEngine
 
         try
         {
-            await foreach (var file in _fileEnumerator.EnumerateAsync(source, recursive, filters, ct))
+            await foreach (var file in _fileEnumerator.EnumerateAsync(source, recursive, filters, protectedPaths, ct))
             {
                 ct.ThrowIfCancellationRequested();
 

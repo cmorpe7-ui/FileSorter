@@ -142,6 +142,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
@@ -170,12 +172,36 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Margin="0,0,28,0" VerticalAlignment="Bottom">
-                            <TextBlock Text="SORT IN PLACE" Style="{StaticResource FieldLabel}" />
-                            <CheckBox Content="Create subfolders inside source" Style="{StaticResource ToggleSwitch}"
-                                      IsChecked="{Binding SortInPlace}" />
+                            <TextBlock Text="WIPE METHOD" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Width="200" Style="{StaticResource ModernComboBox}"
+                                      ItemsSource="{Binding WipeMethods}" SelectedItem="{Binding WipeMethod}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource WipeMethodConverter}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom"
+                        <StackPanel Grid.Column="3" Margin="0,0,28,0" VerticalAlignment="Bottom">
+                            <TextBlock Text="DELETE MODE" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Width="160" Style="{StaticResource ModernComboBox}"
+                                      ItemsSource="{Binding RecycleBinModes}" SelectedItem="{Binding RecycleBinMode}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource RecycleBinModeConverter}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4" Margin="0,0,28,0" VerticalAlignment="Bottom">
+                            <TextBlock Text="PROTECT PATHS" Style="{StaticResource FieldLabel}" />
+                            <CheckBox Content="Enable protected paths" Style="{StaticResource ToggleSwitch}"
+                                      IsChecked="{Binding UseProtectedPaths}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom"
                                     HorizontalAlignment="Left" Margin="0,0,0,4">
                             <CheckBox Content="Recursive" Style="{StaticResource ToggleSwitch}"
                                       IsChecked="{Binding Recursive}" />
@@ -242,8 +268,10 @@
                             Style="{StaticResource SecondaryButton}" Command="{Binding UndoCommand}" />
                     <Button Content="Export Log" Width="110" Margin="0,0,10,0"
                             Style="{StaticResource SecondaryButton}" Command="{Binding ExportLogCommand}" />
-                    <Button Content="Profiles" Width="110"
+                    <Button Content="Profiles" Width="110" Margin="0,0,10,0"
                             Style="{StaticResource SecondaryButton}" Command="{Binding OpenProfilesCommand}" />
+                    <Button Content="Cleaner" Width="110"
+                            Style="{StaticResource SecondaryButton}" Command="{Binding OpenCleanerCommand}" />
                 </StackPanel>
 
                 <!-- Status bar -->

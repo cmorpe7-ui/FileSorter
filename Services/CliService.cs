@@ -255,8 +255,9 @@ public class CliService
             profile.ConflictPolicy,
             profile.Filters,
             profile.SortInPlace,
-            null,
-            null,
+            null, // protectedPaths
+            null, // emptyFoldersToClean
+            null, // progress
             ct);
 
         int filesMoved = results.Count(r => r.Success);
