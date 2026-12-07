@@ -1,0 +1,268 @@
+<Window x:Class="FileSorter.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:FileSorter"
+        xmlns:vm="clr-namespace:FileSorter.ViewModels"
+        mc:Ignorable="d"
+        Title="File Sorter"
+        Height="780"
+        Width="1100"
+        MinWidth="920"
+        MinHeight="660"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        AllowsTransparency="False"
+        Background="{StaticResource WindowBackgroundBrush}"
+        DataContext="{Binding Source={StaticResource Locator}, Path=Main}"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border Background="{StaticResource WindowBackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- ============ Custom Title Bar ============ -->
+            <Grid Grid.Row="0" Background="{StaticResource TitleBarBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Border Width="26" Height="26" CornerRadius="7" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                   Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="File Sorter" Margin="10,0,0,0" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Style="{StaticResource TitleBarButton}" Content="&#xE921;"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="Minimize" Click="MinimizeButton_Click" />
+                    <Button x:Name="MaximizeButton" Style="{StaticResource TitleBarButton}" Content="&#xE922;"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="Maximize" Click="MaximizeButton_Click" />
+                    <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="Close" Click="CloseButton_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ============ Content ============ -->
+            <Grid Grid.Row="1" Margin="24,22,24,20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                    <TextBlock Text="Organize your files" Style="{StaticResource HeaderText}" />
+                    <TextBlock Text="Sort by type, date, size, or custom rules — with live preview and one-click undo."
+                               Style="{StaticResource SubHeaderText}" />
+                </StackPanel>
+
+                <!-- Source / Destination cards -->
+                <Grid Grid.Row="1" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="Source Folder" Margin="8,0,0,0" FontWeight="SemiBold" FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Style="{StaticResource PathTextBox}"
+                                         Text="{Binding SourceFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="1" Content="Browse" Margin="10,0,0,0"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding BrowseSourceCommand}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="Destination Folder" Margin="8,0,0,0" FontWeight="SemiBold" FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Style="{StaticResource PathTextBox}"
+                                         Text="{Binding DestinationFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="1" Content="Browse" Margin="10,0,0,0"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding BrowseDestinationCommand}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Options card -->
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,28,0">
+                            <TextBlock Text="SORT MODE" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Width="230" Style="{StaticResource ModernComboBox}"
+                                      ItemsSource="{Binding SortModes}" SelectedItem="{Binding SortMode}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource SortModeConverter}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom"
+                                    HorizontalAlignment="Left" Margin="0,0,0,4">
+                            <CheckBox Content="Recursive" Style="{StaticResource ToggleSwitch}"
+                                      IsChecked="{Binding Recursive}" />
+                            <CheckBox Content="Dry-run" Style="{StaticResource ToggleSwitch}"
+                                      IsChecked="{Binding DryRun}" Margin="30,0,0,0" />
+                            <CheckBox Content="Skip locked" Style="{StaticResource ToggleSwitch}"
+                                      IsChecked="{Binding SkipLocked}" Margin="30,0,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Preview card -->
+                <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="20,16,20,8">
+                            <TextBlock Text="Preview" FontWeight="SemiBold" FontSize="13"
+                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                                       Text="{Binding PreviewItems.Count, StringFormat='{}{0} items'}" />
+                        </Grid>
+
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding PreviewItems}" Margin="0,0,0,6">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="SOURCE FILE" Binding="{Binding SourceFileName}" Width="2*" />
+                                <DataGridTextColumn Header="DESTINATION" Binding="{Binding DestinationPath}" Width="3*" />
+                                <DataGridTextColumn Header="SIZE" Binding="{Binding SizeFormatted}" Width="1*" />
+                                <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="1*" />
+                                <DataGridTextColumn Header="REASON" Binding="{Binding SkipReason}" Width="2*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <!-- Actions -->
+                <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,14">
+                    <Button Content="Preview" Width="110" Margin="0,0,10,0"
+                            Style="{StaticResource SecondaryButton}" Command="{Binding PreviewCommand}" />
+                    <Button Width="150" Margin="0,0,10,0"
+                            Style="{StaticResource PrimaryButton}" Command="{Binding SortCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Sort Files" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Content="Undo Last" Width="110" Margin="0,0,10,0"
+                            Style="{StaticResource SecondaryButton}" Command="{Binding UndoCommand}" />
+                    <Button Content="Export Log" Width="110"
+                            Style="{StaticResource SecondaryButton}" Command="{Binding ExportLogCommand}" />
+                </StackPanel>
+
+                <!-- Status bar -->
+                <Border Grid.Row="5" Style="{StaticResource Card}" Padding="18,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ProgressBar Grid.Row="0" Value="{Binding ProgressValue}" Margin="0,0,0,12" />
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}"
+                                         VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Border Style="{StaticResource Chip}">
+                                    <TextBlock FontSize="11.5" Foreground="{StaticResource TextMutedBrush}">
+                                        <Run Text="Found " />
+                                        <Run Text="{Binding FilesFound, Mode=OneWay}"
+                                             Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                </Border>
+                                <Border Style="{StaticResource Chip}" Margin="8,0,0,0">
+                                    <TextBlock FontSize="11.5" Foreground="{StaticResource TextMutedBrush}">
+                                        <Run Text="Moved " />
+                                        <Run Text="{Binding FilesMoved, Mode=OneWay}"
+                                             Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                </Border>
+                                <Border Style="{StaticResource Chip}" Margin="8,0,0,0">
+                                    <TextBlock FontSize="11.5" Foreground="{StaticResource TextMutedBrush}">
+                                        <Run Text="Skipped " />
+                                        <Run Text="{Binding FilesSkipped, Mode=OneWay}"
+                                             Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

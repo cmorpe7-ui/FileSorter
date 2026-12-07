@@ -1,0 +1,30 @@
+# Build outputs
+bin/
+obj/
+
+# IDE/Editor
+.vs/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# .NET
+*.dll
+*.exe
+*.pdb
+*.cache
+
+# User secrets / local config
+*.user
+*.suo
+
+# NuGet
+packages/
+
+# Logs
+*.log
