@@ -20,6 +20,8 @@ public class MainViewModel : INotifyPropertyChanged
     private readonly IRuleEngine _ruleEngine;
     private readonly IUndoService _undoService;
     private readonly ISettingsService _settingsService;
+    private readonly IFileLogger _fileLogger;
+    private readonly ProfileService _profileService;
     private readonly string _appDataFolder;
 
     private CancellationTokenSource? _cts;
@@ -38,6 +40,9 @@ public class MainViewModel : INotifyPropertyChanged
     private int _filesMoved;
     private int _filesSkipped;
     private List<SortRule> _customRules = new();
+    private ConflictPolicy _conflictPolicy = ConflictPolicy.Rename;
+    private FilterOptions _filters = new();
+    private bool _sortInPlace = false;
 
     public ObservableCollection<SortPreviewItem> PreviewItems { get; } = new();
 
@@ -47,7 +52,9 @@ public class MainViewModel : INotifyPropertyChanged
         _appDataFolder = Path.Combine(appData, "FileSorter");
         Directory.CreateDirectory(_appDataFolder);
 
-        _sortEngine = new SortEngine();
+        _fileLogger = new FileLogger();
+        _profileService = new ProfileService(_appDataFolder);
+        _sortEngine = new SortEngine(fileLogger: _fileLogger);
         _ruleEngine = new RuleEngine();
         _undoService = new UndoService(Path.Combine(_appDataFolder, "undo_history.json"));
         _settingsService = new SettingsService(Path.Combine(_appDataFolder, "settings.json"));
@@ -64,6 +71,7 @@ public class MainViewModel : INotifyPropertyChanged
         ExportLogCommand = new RelayCommand(_ => ExportLog(), _ => !IsSorting);
         ClearPreviewCommand = new RelayCommand(_ => PreviewItems.Clear(), _ => PreviewItems.Count > 0);
         OpenRulesEditorCommand = new RelayCommand(_ => OpenRulesEditor(), _ => !IsSorting);
+        OpenProfilesCommand = new RelayCommand(_ => OpenProfilesWindow(), _ => !IsSorting);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -82,6 +90,7 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand ExportLogCommand { get; }
     public ICommand ClearPreviewCommand { get; }
     public ICommand OpenRulesEditorCommand { get; }
+    public ICommand OpenProfilesCommand { get; }
 
     // Bindable properties
     public string SourceFolder
@@ -181,7 +190,7 @@ public class MainViewModel : INotifyPropertyChanged
     public bool CanUndo => _undoService.GetLast() != null;
 
     public bool CanSort => !string.IsNullOrWhiteSpace(SourceFolder) && Directory.Exists(SourceFolder) &&
-                           (!DryRun && !string.IsNullOrWhiteSpace(DestinationFolder) || DryRun);
+                           (!DryRun && (!string.IsNullOrWhiteSpace(DestinationFolder) || SortInPlace) || DryRun);
 
     public IEnumerable<SortMode> SortModes => Enum.GetValues<SortMode>();
 
@@ -190,8 +199,29 @@ public class MainViewModel : INotifyPropertyChanged
         "By Type (Extension)",
         "By Date",
         "By Size",
-        "By Custom Rules"
+        "By Custom Rules",
+        "Sort In Place"
     };
+
+    public IEnumerable<ConflictPolicy> ConflictPolicies => Enum.GetValues<ConflictPolicy>();
+
+    public ConflictPolicy ConflictPolicy
+    {
+        get => _conflictPolicy;
+        set { _conflictPolicy = value; OnPropertyChanged(nameof(ConflictPolicy)); }
+    }
+
+    public FilterOptions Filters
+    {
+        get => _filters;
+        set { _filters = value; OnPropertyChanged(nameof(Filters)); }
+    }
+
+    public bool SortInPlace
+    {
+        get => _sortInPlace;
+        set { _sortInPlace = value; OnPropertyChanged(nameof(SortInPlace)); OnPropertyChanged(nameof(CanSort)); }
+    }
 
     private void LoadSettings()
     {
@@ -204,6 +234,9 @@ public class MainViewModel : INotifyPropertyChanged
         SkipLocked = settings.SkipLocked;
         CleanEmptyFolders = settings.CleanEmptyFolders;
         DarkMode = settings.DarkMode;
+        ConflictPolicy = settings.ConflictPolicy;
+        Filters = settings.Filters ?? new FilterOptions();
+        SortInPlace = settings.SortInPlace;
     }
 
     private void SaveSettings()
@@ -217,7 +250,10 @@ public class MainViewModel : INotifyPropertyChanged
             DryRunDefault = DryRun,
             SkipLocked = SkipLocked,
             CleanEmptyFolders = CleanEmptyFolders,
-            DarkMode = DarkMode
+            DarkMode = DarkMode,
+            ConflictPolicy = ConflictPolicy,
+            Filters = Filters,
+            SortInPlace = SortInPlace
         };
         _settingsService.Save(settings);
     }
@@ -270,7 +306,7 @@ public class MainViewModel : INotifyPropertyChanged
             _cts = new CancellationTokenSource();
             var progress = new Progress<int>(p => ProgressValue = p);
 
-            var results = await _sortEngine.PreviewAsync(SourceFolder, SortMode, Recursive, _customRules, progress, _cts.Token);
+            var results = await _sortEngine.PreviewAsync(SourceFolder, SortMode, Recursive, _customRules, ConflictPolicy, Filters, SortInPlace, progress, _cts.Token);
 
             FilesFound = results.Count;
             StatusMessage = $"Found {results.Count} files";
@@ -278,16 +314,22 @@ public class MainViewModel : INotifyPropertyChanged
             foreach (var result in results)
             {
                 var info = new System.IO.FileInfo(result.SourcePath);
+                string fullDestPath = SortInPlace 
+                    ? Path.Combine(SourceFolder, result.DestinationPath)
+                    : Path.Combine(DestinationFolder, result.DestinationPath);
+                
                 var item = new SortPreviewItem
                 {
                     SourcePath = result.SourcePath,
                     SourceFileName = info.Name,
                     DestinationPath = result.DestinationPath,
                     DestinationFileName = Path.GetFileName(result.DestinationPath),
+                    FullDestinationPath = fullDestPath,
                     SizeBytes = result.SizeBytes,
                     SizeFormatted = SortPreviewItem.FormatSize(result.SizeBytes),
                     Status = result.Skipped ? "Skipped" : "Pending",
-                    IsDuplicate = false,
+                    IsDuplicate = result.IsDuplicate,
+                    DuplicateGroupId = result.DuplicateGroupId,
                     WillBeSkipped = result.Skipped,
                     SkipReason = result.SkipReason
                 };
@@ -362,22 +404,30 @@ public class MainViewModel : INotifyPropertyChanged
             _cts = new CancellationTokenSource();
             var progress = new Progress<int>(p => ProgressValue = p);
 
+            var emptyFoldersToClean = new List<string>();
             var (sortResults, history) = await _sortEngine.SortAsync(
-                SourceFolder, DestinationFolder, SortMode, Recursive, DryRun, SkipLocked, CleanEmptyFolders, _customRules, progress, _cts.Token);
+                SourceFolder, DestinationFolder, SortMode, Recursive, DryRun, SkipLocked, CleanEmptyFolders, _customRules,
+                ConflictPolicy, Filters, SortInPlace, emptyFoldersToClean, progress, _cts.Token);
 
             foreach (var r in sortResults)
             {
                 var info = new System.IO.FileInfo(r.SourcePath);
+                string fullDestPath = SortInPlace
+                    ? Path.Combine(SourceFolder, r.DestinationPath)
+                    : Path.Combine(DestinationFolder, r.DestinationPath);
+                
                 var item = new SortPreviewItem
                 {
                     SourcePath = r.SourcePath,
                     SourceFileName = info.Name,
                     DestinationPath = r.DestinationPath,
                     DestinationFileName = Path.GetFileName(r.DestinationPath),
+                    FullDestinationPath = fullDestPath,
                     SizeBytes = r.SizeBytes,
                     SizeFormatted = SortPreviewItem.FormatSize(r.SizeBytes),
                     Status = r.Success ? "Moved" : (r.Skipped ? "Skipped" : "Error"),
-                    IsDuplicate = false,
+                    IsDuplicate = r.IsDuplicate,
+                    DuplicateGroupId = r.DuplicateGroupId,
                     WillBeSkipped = r.Skipped,
                     SkipReason = r.SkipReason ?? r.Error
                 };
@@ -438,6 +488,10 @@ public class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(CanUndo));
             ((RelayCommand)UndoCommand).RaiseCanExecuteChanged();
             StatusMessage = "Undo complete. Files restored.";
+            
+            // Log undo
+            _ = _fileLogger.LogUndoAsync(entry.Id, entry.Moves.Count);
+            
             System.Windows.MessageBox.Show("Undo complete.", "File Sorter", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -495,6 +549,43 @@ public class MainViewModel : INotifyPropertyChanged
             _ruleEngine.SaveRules(Path.Combine(_appDataFolder, "rules.json"), _customRules);
             StatusMessage = "Rules updated.";
         }
+    }
+
+    private void OpenProfilesWindow()
+    {
+        var profileVm = new ProfileViewModel(_profileService, _ruleEngine, _appDataFolder);
+        var window = new ProfileWindow { DataContext = profileVm };
+        window.Owner = System.Windows.Application.Current.MainWindow;
+        var result = window.ShowDialog();
+
+        if (result == true && window.DataContext is ProfileViewModel vm)
+        {
+            var loadedProfile = vm.SelectedProfile;
+            if (loadedProfile != null)
+            {
+                ApplyProfile(loadedProfile);
+                _ = _fileLogger.LogProfileActionAsync("Load", loadedProfile.Name);
+            }
+        }
+    }
+
+    private void ApplyProfile(SortProfile profile)
+    {
+        SourceFolder = profile.SourceFolder;
+        DestinationFolder = profile.DestinationFolder;
+        SortMode = profile.SortMode;
+        Recursive = profile.Recursive;
+        DryRun = profile.DryRun;
+        SkipLocked = profile.SkipLocked;
+        CleanEmptyFolders = profile.CleanEmptyFolders;
+        ConflictPolicy = profile.ConflictPolicy;
+        Filters = profile.Filters;
+        SortInPlace = profile.SortInPlace;
+        
+        _customRules = new List<SortRule>(profile.CustomRules);
+        _ruleEngine.SaveRules(Path.Combine(_appDataFolder, "rules.json"), _customRules);
+        
+        StatusMessage = $"Profile '{profile.Name}' loaded.";
     }
 
     public void Cancel()

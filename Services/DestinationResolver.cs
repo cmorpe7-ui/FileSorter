@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using FileSorter.Models;
 
 namespace FileSorter.Services;
@@ -10,6 +14,7 @@ public interface IDestinationResolver
 {
     string ResolveDestination(FileInfo file, SortMode mode, List<SortRule> customRules);
     string GetUniqueDestination(string destinationDir, string fileName);
+    string GetUniqueDestination(string destinationDir, string fileName, ConflictPolicy policy, FileInfo sourceFile);
 }
 
 public class DestinationResolver : IDestinationResolver
@@ -61,10 +66,38 @@ public class DestinationResolver : IDestinationResolver
 
     public string GetUniqueDestination(string destinationDir, string fileName)
     {
+        return GetUniqueDestination(destinationDir, fileName, ConflictPolicy.Rename, null!);
+    }
+
+    public string GetUniqueDestination(string destinationDir, string fileName, ConflictPolicy policy, FileInfo? sourceFile)
+    {
         string fullPath = Path.Combine(destinationDir, fileName);
 
         if (!File.Exists(fullPath))
             return fullPath;
+
+        switch (policy)
+        {
+            case ConflictPolicy.Skip:
+                // Return empty to indicate skip
+                return string.Empty;
+
+            case ConflictPolicy.Overwrite:
+                return fullPath;
+
+            case ConflictPolicy.HashSkip:
+                if (sourceFile != null && FilesAreIdentical(sourceFile.FullName, fullPath))
+                {
+                    // Identical file - skip by returning empty
+                    return string.Empty;
+                }
+                // Different file - fall through to rename
+                break;
+
+            case ConflictPolicy.Rename:
+            default:
+                break;
+        }
 
         string name = Path.GetFileNameWithoutExtension(fileName);
         string ext = Path.GetExtension(fileName);
@@ -78,6 +111,27 @@ public class DestinationResolver : IDestinationResolver
         } while (File.Exists(newPath));
 
         return newPath;
+    }
+
+    private static bool FilesAreIdentical(string file1, string file2)
+    {
+        try
+        {
+            var info1 = new FileInfo(file1);
+            var info2 = new FileInfo(file2);
+
+            if (info1.Length != info2.Length)
+                return false;
+
+            using var sha256 = SHA256.Create();
+            byte[] hash1 = sha256.ComputeHash(File.OpenRead(file1));
+            byte[] hash2 = sha256.ComputeHash(File.OpenRead(file2));
+            return hash1.SequenceEqual(hash2);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static string GetTypeFolder(string ext)

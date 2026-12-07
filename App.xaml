@@ -4,7 +4,7 @@
              xmlns:local="clr-namespace:FileSorter"
              xmlns:vm="clr-namespace:FileSorter.ViewModels"
              xmlns:conv="clr-namespace:FileSorter.Converters"
-             StartupUri="MainWindow.xaml">
+             >
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -13,6 +13,9 @@
 
             <vm:ViewModelLocator x:Key="Locator" />
             <conv:SortModeConverter x:Key="SortModeConverter" />
+            <conv:ConflictPolicyConverter x:Key="ConflictPolicyConverter" />
+            <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>
+

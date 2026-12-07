@@ -15,4 +15,6 @@ public class MoveRecord
 {
     public string OriginalPath { get; set; } = string.Empty;
     public string MovedPath { get; set; } = string.Empty;
+    public bool Success { get; set; } = true;
+    public long SizeBytes { get; set; }
 }

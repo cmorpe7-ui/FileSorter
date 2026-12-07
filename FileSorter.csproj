@@ -11,6 +11,7 @@
     <RootNamespace>FileSorter</RootNamespace>
     <PublishSingleFile>false</PublishSingleFile>
     <SelfContained>false</SelfContained>
+    <StartupObject>FileSorter.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>

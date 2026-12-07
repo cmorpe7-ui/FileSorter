@@ -10,8 +10,8 @@ namespace FileSorter.Services;
 
 public interface IFileEnumerator
 {
-    IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive, CancellationToken ct = default);
-    Task<int> CountAsync(string source, bool recursive, CancellationToken ct = default);
+    IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive, FilterOptions? filters = null, CancellationToken ct = default);
+    Task<int> CountAsync(string source, bool recursive, FilterOptions? filters = null, CancellationToken ct = default);
 }
 
 public class FileEnumerator : IFileEnumerator
@@ -21,16 +21,20 @@ public class FileEnumerator : IFileEnumerator
         "desktop.ini", "thumbs.db", "pagefile.sys", "hiberfil.sys", "swapfile.sys"
     };
 
-    public async IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive,
+    public async IAsyncEnumerable<FileInfo> EnumerateAsync(string source, bool recursive, FilterOptions? filters = null,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
     {
         var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+        filters ??= new FilterOptions();
 
         // Use Directory.EnumerateFiles which is lazy, but wrap in Task.Run for true async
         var files = await Task.Run(() =>
             Directory.EnumerateFiles(source, "*", option)
                 .Select(f => new FileInfo(f))
                 .Where(f => !IsSystemFile(f))
+                .Where(f => filters.MatchesExtension(f.Extension))
+                .Where(f => filters.MatchesSize(f.Length))
+                .Where(f => filters.MatchesAge(f.LastWriteTime))
                 .ToList(), ct);
 
         foreach (var file in files)
@@ -40,12 +44,17 @@ public class FileEnumerator : IFileEnumerator
         }
     }
 
-    public async Task<int> CountAsync(string source, bool recursive, CancellationToken ct = default)
+    public async Task<int> CountAsync(string source, bool recursive, FilterOptions? filters = null, CancellationToken ct = default)
     {
         var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+        filters ??= new FilterOptions();
         return await Task.Run(() =>
             Directory.EnumerateFiles(source, "*", option)
-                .Count(f => !IsSystemFile(new FileInfo(f))), ct);
+                .Select(f => new FileInfo(f))
+                .Count(f => !IsSystemFile(f) &&
+                           filters.MatchesExtension(f.Extension) &&
+                           filters.MatchesSize(f.Length) &&
+                           filters.MatchesAge(f.LastWriteTime)), ct);
     }
 
     private static bool IsSystemFile(FileInfo info)

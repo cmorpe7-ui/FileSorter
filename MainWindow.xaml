@@ -140,6 +140,8 @@
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
@@ -155,7 +157,25 @@
                             </ComboBox>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom"
+                        <StackPanel Grid.Column="1" Margin="0,0,28,0" VerticalAlignment="Bottom">
+                            <TextBlock Text="CONFLICT POLICY" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Width="180" Style="{StaticResource ModernComboBox}"
+                                      ItemsSource="{Binding ConflictPolicies}" SelectedItem="{Binding ConflictPolicy}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource ConflictPolicyConverter}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Margin="0,0,28,0" VerticalAlignment="Bottom">
+                            <TextBlock Text="SORT IN PLACE" Style="{StaticResource FieldLabel}" />
+                            <CheckBox Content="Create subfolders inside source" Style="{StaticResource ToggleSwitch}"
+                                      IsChecked="{Binding SortInPlace}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom"
                                     HorizontalAlignment="Left" Margin="0,0,0,4">
                             <CheckBox Content="Recursive" Style="{StaticResource ToggleSwitch}"
                                       IsChecked="{Binding Recursive}" />
@@ -163,6 +183,8 @@
                                       IsChecked="{Binding DryRun}" Margin="30,0,0,0" />
                             <CheckBox Content="Skip locked" Style="{StaticResource ToggleSwitch}"
                                       IsChecked="{Binding SkipLocked}" Margin="30,0,0,0" />
+                            <CheckBox Content="Clean empty" Style="{StaticResource ToggleSwitch}"
+                                      IsChecked="{Binding CleanEmptyFolders}" Margin="30,0,0,0" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -183,13 +205,22 @@
                                        Text="{Binding PreviewItems.Count, StringFormat='{}{0} items'}" />
                         </Grid>
 
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding PreviewItems}" Margin="0,0,0,6">
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding PreviewItems}" Margin="0,0,0,6" AutoGenerateColumns="False">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="SOURCE FILE" Binding="{Binding SourceFileName}" Width="2*" />
-                                <DataGridTextColumn Header="DESTINATION" Binding="{Binding DestinationPath}" Width="3*" />
-                                <DataGridTextColumn Header="SIZE" Binding="{Binding SizeFormatted}" Width="1*" />
-                                <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="1*" />
-                                <DataGridTextColumn Header="REASON" Binding="{Binding SkipReason}" Width="2*" />
+                                <DataGridTextColumn Header="SOURCE FILE" Binding="{Binding SourceFileName}" Width="2*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="FULL DESTINATION" Binding="{Binding FullDestinationPath}" Width="3*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="DESTINATION" Binding="{Binding DestinationPath}" Width="2*" IsReadOnly="False" />
+                                <DataGridTextColumn Header="SIZE" Binding="{Binding SizeFormatted}" Width="1*" IsReadOnly="True" />
+                                <DataGridTemplateColumn Header="DUPLICATE" Width="Auto">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="⚠" Foreground="{StaticResource WarningBrush}" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                       Visibility="{Binding IsDuplicate, Converter={StaticResource BoolToVisibilityConverter}}" ToolTip="Duplicate file (same content)" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="1*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="REASON" Binding="{Binding SkipReason}" Width="2*" IsReadOnly="True" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -209,8 +240,10 @@
                     </Button>
                     <Button Content="Undo Last" Width="110" Margin="0,0,10,0"
                             Style="{StaticResource SecondaryButton}" Command="{Binding UndoCommand}" />
-                    <Button Content="Export Log" Width="110"
+                    <Button Content="Export Log" Width="110" Margin="0,0,10,0"
                             Style="{StaticResource SecondaryButton}" Command="{Binding ExportLogCommand}" />
+                    <Button Content="Profiles" Width="110"
+                            Style="{StaticResource SecondaryButton}" Command="{Binding OpenProfilesCommand}" />
                 </StackPanel>
 
                 <!-- Status bar -->

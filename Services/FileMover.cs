@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using FileSorter.Models;
@@ -112,16 +113,15 @@ public class FileMover : IFileMover
             // Copy with overwrite
             await Task.Run(() => File.Copy(sourcePath, destinationPath, true), ct);
 
-            // Verify copy
-            var destInfo = new FileInfo(destinationPath);
-            if (destInfo.Length != size)
+            // Verify copy with SHA-256
+            if (!await VerifyFileHashAsync(sourcePath, destinationPath, ct))
             {
                 File.Delete(destinationPath);
                 return new MoveResult
                 {
                     SourcePath = sourcePath,
                     Skipped = true,
-                    SkipReason = "Copy verification failed (size mismatch)",
+                    SkipReason = "Copy verification failed (hash mismatch)",
                     SizeBytes = size
                 };
             }
@@ -153,6 +153,35 @@ public class FileMover : IFileMover
                 Error = ex.Message,
                 SizeBytes = size
             };
+        }
+    }
+
+    private static async Task<bool> VerifyFileHashAsync(string sourcePath, string destPath, CancellationToken ct)
+    {
+        try
+        {
+            using var sha256 = SHA256.Create();
+            
+            byte[] sourceHash;
+            using (var sourceStream = File.OpenRead(sourcePath))
+            {
+                sourceHash = await sha256.ComputeHashAsync(sourceStream, ct);
+            }
+
+            byte[] destHash;
+            using (var destStream = File.OpenRead(destPath))
+            {
+                destHash = await sha256.ComputeHashAsync(destStream, ct);
+            }
+
+            return sourceHash.SequenceEqual(destHash);
+        }
+        catch
+        {
+            // Fallback to size comparison if hash fails
+            var sourceInfo = new FileInfo(sourcePath);
+            var destInfo = new FileInfo(destPath);
+            return sourceInfo.Length == destInfo.Length;
         }
     }
 

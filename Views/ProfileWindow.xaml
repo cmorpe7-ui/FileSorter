@@ -1,0 +1,141 @@
+<Window x:Class="FileSorter.Views.ProfileWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:FileSorter"
+        xmlns:vm="clr-namespace:FileSorter.ViewModels"
+        mc:Ignorable="d"
+        Title="Profiles"
+        Height="550"
+        Width="700"
+        MinWidth="600"
+        MinHeight="450"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        AllowsTransparency="False"
+        Background="{StaticResource WindowBackgroundBrush}"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+    
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border Background="{StaticResource WindowBackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Custom Title Bar -->
+            <Grid Grid.Row="0" Background="{StaticResource TitleBarBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Border Width="26" Height="26" CornerRadius="7" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                   Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Sort Profiles" Margin="10,0,0,0" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="Close" Click="CloseButton_Click" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Content -->
+            <Grid Grid.Row="1" Margin="24,22,24,20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                    <TextBlock Text="Manage Sort Profiles" Style="{StaticResource HeaderText}" />
+                    <TextBlock Text="Save and load complete sort configurations including folders, mode, filters, and rules."
+                               Style="{StaticResource SubHeaderText}" />
+                </StackPanel>
+
+                <!-- Profile List -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="20,16,20,8">
+                            <TextBlock Text="Saved Profiles" FontWeight="SemiBold" FontSize="13"
+                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="New Profile" Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding NewProfileCommand}" Width="120" />
+                            </StackPanel>
+                        </Grid>
+
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Profiles}" 
+                                  SelectedItem="{Binding SelectedProfile}"
+                                  AutoGenerateColumns="False" Margin="0,0,0,6" IsReadOnly="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="2*" />
+                                <DataGridTextColumn Header="SOURCE" Binding="{Binding SourceFolder}" Width="3*" />
+                                <DataGridTextColumn Header="MODE" Binding="{Binding SortMode, Converter={StaticResource SortModeConverter}}" Width="1.5*" />
+                                <DataGridTextColumn Header="DESTINATION" Binding="{Binding DestinationFolder}" Width="3*" />
+                                <DataGridTextColumn Header="CONFLICT" Binding="{Binding ConflictPolicy, Converter={StaticResource ConflictPolicyConverter}}" Width="1.5*" />
+                                <DataGridTextColumn Header="LAST USED" Binding="{Binding LastUsedAt, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" Width="1.5*" />
+                                <DataGridTextColumn Header="USES" Binding="{Binding UseCount}" Width="0.5*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <!-- Profile Details / Actions -->
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding SelectedProfile, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Grid Margin="20,16,20,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <TextBlock Text="Selected: " FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SelectedProfile.Name}" FontWeight="SemiBold" FontSize="12"
+                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="Save" Width="90" Margin="0,0,10,0"
+                                    Style="{StaticResource SecondaryButton}" Command="{Binding SaveProfileCommand}" />
+                            <Button Content="Load" Width="90" Margin="0,0,10,0"
+                                    Style="{StaticResource PrimaryButton}" Command="{Binding LoadProfileCommand}" />
+                            <Button Content="Delete" Width="90"
+                                    Style="{StaticResource SecondaryButton}" Command="{Binding DeleteProfileCommand}"
+                                    Foreground="{StaticResource ErrorBrush}" BorderBrush="{StaticResource ErrorBrush}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Bottom buttons -->
+                <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Close" Width="110" Style="{StaticResource SecondaryButton}" Command="{Binding CloseCommand}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

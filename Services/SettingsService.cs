@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using FileSorter.Models;
@@ -14,6 +15,16 @@ public class AppSettings
     public bool SkipLocked { get; set; } = true;
     public bool CleanEmptyFolders { get; set; } = false;
     public bool DarkMode { get; set; } = true;
+
+    // New fields
+    public ConflictPolicy ConflictPolicy { get; set; } = ConflictPolicy.Rename;
+    public FilterOptions Filters { get; set; } = new();
+    public List<SortProfile> Profiles { get; set; } = new();
+    public WatchConfig WatchConfig { get; set; } = new();
+    public List<SchedulerConfig> Schedules { get; set; } = new();
+    public bool SortInPlace { get; set; } = false;
+    public int MaxUndoHistory { get; set; } = 50;
+    public WindowState WindowState { get; set; } = new();
 }
 
 public interface ISettingsService

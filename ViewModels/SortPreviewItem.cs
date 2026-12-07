@@ -6,10 +6,14 @@ public class SortPreviewItem
     public string SourceFileName { get; set; } = string.Empty;
     public string DestinationPath { get; set; } = string.Empty;
     public string DestinationFileName { get; set; } = string.Empty;
+    public string FullDestinationPath { get; set; } = string.Empty;
     public long SizeBytes { get; set; }
     public string SizeFormatted { get; set; } = string.Empty;
     public string Status { get; set; } = "Pending";
     public bool IsDuplicate { get; set; }
+    public int DuplicateGroupId { get; set; }
+    public bool IsOverridden { get; set; }
+    public string? OverriddenDestination { get; set; }
     public bool WillBeSkipped { get; set; }
     public string? SkipReason { get; set; }
 
