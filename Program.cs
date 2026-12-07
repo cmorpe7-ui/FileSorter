@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using FileSorter.Services;
@@ -10,7 +11,7 @@ namespace FileSorter;
 public class Program
 {
     [STAThread]
-    public static async Task<int> Main(string[] args)
+    public static int Main(string[] args)
     {
         // Check if running in CLI mode (has arguments and not just GUI launch)
         if (args.Length > 0)
@@ -20,7 +21,7 @@ public class Program
             
             if (isCliMode)
             {
-                return await RunCliAsync(args);
+                return RunCli(args);
             }
         }
 
@@ -28,7 +29,7 @@ public class Program
         return RunGui();
     }
 
-    private static async Task<int> RunCliAsync(string[] args)
+    private static int RunCli(string[] args)
     {
         var fileLogger = new FileLogger();
         var profileService = new ProfileService(
@@ -36,13 +37,18 @@ public class Program
         var sortEngine = new SortEngine(fileLogger: fileLogger);
         var cliService = new CliService(sortEngine, fileLogger, profileService);
 
-        return await cliService.RunAsync(args);
+        return cliService.RunAsync(args).GetAwaiter().GetResult();
     }
 
     private static int RunGui()
     {
         var app = new App();
         app.InitializeComponent();
+        
+        // Create and show the main window (since we removed StartupUri from App.xaml)
+        var mainWindow = new MainWindow();
+        mainWindow.Show();
+        
         return app.Run();
     }
 }
